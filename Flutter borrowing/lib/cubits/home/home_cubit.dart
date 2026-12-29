@@ -26,49 +26,36 @@ class HomeCubit extends Cubit<HomeState> {
     return [];
   }
 
-  Future<void> fetchBooks({String? search, int? categoryId}) async {
-    final queryParams = <String, String>{};
-    if (search != null && search.trim().isNotEmpty) {
-      queryParams['search'] = search.trim();
-    }
-    if (categoryId != null) {
-      queryParams['category_id'] = categoryId.toString();
-    }
+  int _request = 0;
 
-    final queryString = queryParams.entries
-        .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
-        .join('&');
-
-    final url = queryString.isEmpty
-        ? '$baseUrl/books'
-        : '$baseUrl/books?$queryString';
-    final data = await _api.get(url: url);
-    // حدّث قائمة الكتب في state من data
-  }
-
-  Future<void> loadHomeData({int? categoryId}) async {
-    emit(HomeLoading());
+  Future<void> loadHomeData({int? categoryId, String search = '', bool refreshCategories = false}) async {
+    if (isClosed) return;
+    final request = ++_request;
     _selectedCategoryId = categoryId;
+    if (state is HomeLoaded) {
+      emit(HomeLoaded(categories: _categories, books: _books, selectedCategoryId: categoryId, isRefreshing: true));
+    } else {
+      emit(HomeLoading());
+    }
     try {
-      final categoriesResponse = await _api.get(url: '$baseUrl/categories');
-      _categories = _extractList(categoriesResponse);
-
-      final booksUrl = categoryId == null
-          ? '$baseUrl/books'
-          : '$baseUrl/categories/$categoryId/books';
-      final booksResponse = await _api.get(url: booksUrl);
-      _books = _extractList(booksResponse);
-
-      emit(
-        HomeLoaded(
-          categories: _categories,
-          books: _books,
-          selectedCategoryId: _selectedCategoryId,
-        ),
-      );
+      final q = search.trim();
+      var url = '$baseUrl/books';
+      if (q.isNotEmpty) {
+        url += '?search=${Uri.encodeQueryComponent(q)}${categoryId == null ? '' : '&category_id=$categoryId'}';
+      } else if (categoryId != null) {
+        url = '$baseUrl/categories/$categoryId/books';
+      }
+      // التصنيفات تُحمّل مرة واحدة، ومع الكتب بنفس الوقت
+      final results = await Future.wait([
+        _api.get(url: url),
+        if (refreshCategories || _categories.isEmpty) _api.get(url: '$baseUrl/categories'),
+      ]);
+      if (isClosed || request != _request) return;
+      _books = _extractList(results[0]);
+      if (results.length > 1) _categories = _extractList(results[1]);
+      emit(HomeLoaded(categories: _categories, books: _books, selectedCategoryId: _selectedCategoryId));
     } catch (e) {
-      final errorText = e.toString().replaceFirst('Exception: ', '');
-      emit(HomeFailure(errorText));
+      if (!isClosed && request == _request) emit(HomeFailure(e.toString().replaceFirst('Exception: ', '')));
     }
   }
 }

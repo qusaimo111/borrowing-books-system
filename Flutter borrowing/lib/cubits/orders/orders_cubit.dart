@@ -10,7 +10,8 @@ class OrdersCubit extends Cubit<OrdersState> {
   final Api _api = Api();
 
   Future<void> loadOrders() async {
-    emit(OrdersLoading());
+    if (isClosed) return;
+    if (state is! OrdersLoaded) emit(OrdersLoading());
     try {
       final response = await _api.get(url: '$baseUrl/orders');
       List<dynamic> ordersList = [];
@@ -25,10 +26,10 @@ class OrdersCubit extends Cubit<OrdersState> {
         }
       }
 
-      emit(OrdersLoaded(ordersList));
+      if (!isClosed) emit(OrdersLoaded(ordersList));
     } catch (e) {
       final errorText = e.toString().replaceFirst('Exception: ', '');
-      emit(OrdersFailure(errorText));
+      if (!isClosed) emit(OrdersFailure(errorText));
     }
   }
 }

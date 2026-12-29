@@ -10,7 +10,8 @@ class FavoritesCubit extends Cubit<FavoritesState> {
   final Api _api = Api();
 
   Future<void> loadFavorites() async {
-    emit(FavoritesLoading());
+    if (isClosed) return;
+    if (state is! FavoritesLoaded) emit(FavoritesLoading());
     try {
       final response = await _api.get(url: '$baseUrl/favorites');
       List<dynamic> items = [];
@@ -25,10 +26,10 @@ class FavoritesCubit extends Cubit<FavoritesState> {
         }
       }
 
-      emit(FavoritesLoaded(items));
+      if (!isClosed) emit(FavoritesLoaded(items));
     } catch (e) {
       final errorText = e.toString().replaceFirst('Exception: ', '');
-      emit(FavoritesFailure(errorText));
+      if (!isClosed) emit(FavoritesFailure(errorText));
     }
   }
 
@@ -38,7 +39,7 @@ class FavoritesCubit extends Cubit<FavoritesState> {
       await loadFavorites();
     } catch (e) {
       final errorText = e.toString().replaceFirst('Exception: ', '');
-      emit(FavoritesFailure(errorText));
+      if (!isClosed) emit(FavoritesFailure(errorText));
     }
   }
 }

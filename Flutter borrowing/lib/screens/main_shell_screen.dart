@@ -18,6 +18,8 @@ class MainShellScreen extends StatefulWidget {
 class _MainShellScreenState extends State<MainShellScreen> {
   static const Color _primaryTeal = Color(0xFF00A8B5);
   late int _currentIndex;
+  // التبويبات التي فتحها المستخدم فقط هي التي تُبنى
+  final Set<int> _visited = {};
   final GlobalKey<FavoritesScreenState> _favoritesKey =
       GlobalKey<FavoritesScreenState>();
   final GlobalKey<OrdersScreenState> _ordersKey =
@@ -27,12 +29,17 @@ class _MainShellScreenState extends State<MainShellScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    _visited.add(_currentIndex);
   }
 
   void _onTabSelected(int index) {
+    final wasVisited = _visited.contains(index);
     setState(() {
       _currentIndex = index;
+      _visited.add(index);
     });
+    // أول فتح للتبويب يحمّل بياناته لوحده
+    if (!wasVisited) return;
     if (index == 1) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _favoritesKey.currentState?.refresh();
@@ -54,7 +61,13 @@ class _MainShellScreenState extends State<MainShellScreen> {
     ];
 
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: pages),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: [
+          for (var i = 0; i < pages.length; i++)
+            _visited.contains(i) ? pages[i] : const SizedBox.shrink(),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         selectedItemColor: _primaryTeal,

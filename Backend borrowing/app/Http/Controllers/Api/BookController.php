@@ -12,7 +12,9 @@ class BookController extends Controller
     // عرض الكتب مع دعم البحث (باسم الكتاب، المؤلف، أو التصنيف) والفلترة حسب التصنيف
     public function index(Request $request)
     {
-        $query = Book::with('category');
+        $query = Book::with('category')->withExists([
+            'favoritedBy as is_favorited' => fn ($q) => $q->where('users.id', $request->user()->id),
+        ]);
 
         // فلترة حسب التصنيف
         if ($request->filled('category_id')) {
@@ -46,9 +48,11 @@ class BookController extends Controller
     }
 
     // عرض تفاصيل كتاب محدد
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        $book = Book::with('category')->find($id);
+        $book = Book::with('category')->withExists([
+            'favoritedBy as is_favorited' => fn ($q) => $q->where('users.id', $request->user()->id),
+        ])->find($id);
 
         if (!$book) {
             return response()->json([
@@ -137,6 +141,13 @@ class BookController extends Controller
                 'status' => false,
                 'message' => 'الكتاب غير موجود',
             ], 404);
+        }
+
+        if ($book->orderItems()->exists()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'لا يمكن حذف كتاب موجود ضمن طلبات سابقة',
+            ], 422);
         }
 
         if ($book->image) {

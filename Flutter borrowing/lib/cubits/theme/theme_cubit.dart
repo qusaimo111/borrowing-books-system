@@ -22,33 +22,44 @@ class ThemeCubit extends Cubit<ThemeMode> {
     emit(nextIsDark ? ThemeMode.dark : ThemeMode.light);
   }
 
-  static ThemeData get lightTheme {
-    const primary = Color(0xFF00A8B5);
-    return ThemeData(
-      brightness: Brightness.light,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: primary,
-        primary: primary,
-        brightness: Brightness.light,
-      ),
-      scaffoldBackgroundColor: const Color(0xFFF5F8FA),
-      cardColor: Colors.white,
-      useMaterial3: true,
-    );
-  }
+  static ThemeData get lightTheme => _build(Brightness.light);
 
-  static ThemeData get darkTheme {
+  static ThemeData get darkTheme => _build(Brightness.dark);
+
+  static ThemeData _build(Brightness brightness) {
     const primary = Color(0xFF00A8B5);
+    final isDark = brightness == Brightness.dark;
+    final rounded = BorderRadius.circular(12);
+
     return ThemeData(
-      brightness: Brightness.dark,
+      brightness: brightness,
+      useMaterial3: true,
       colorScheme: ColorScheme.fromSeed(
         seedColor: primary,
         primary: primary,
-        brightness: Brightness.dark,
+        brightness: brightness,
       ),
-      scaffoldBackgroundColor: const Color(0xFF101820),
-      cardColor: const Color(0xFF1A252F),
-      useMaterial3: true,
+      scaffoldBackgroundColor: isDark ? const Color(0xFF101820) : const Color(0xFFF5F8FA),
+      cardColor: isDark ? const Color(0xFF1A252F) : Colors.white,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: primary,
+        foregroundColor: Colors.white,
+      ),
+      cardTheme: CardThemeData(
+        color: isDark ? const Color(0xFF1A252F) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(borderRadius: rounded),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: rounded),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        ),
+      ),
+      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
     );
   }
 }

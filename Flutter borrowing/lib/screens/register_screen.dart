@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'main_shell_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cubits/register/register_cubit.dart';
 import '../cubits/theme/theme_cubit.dart';
@@ -146,8 +147,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             );
             if (widget.onRegisterSuccess != null) {
               widget.onRegisterSuccess!(state.role, true);
-            } else if (Navigator.canPop(context)) {
-              Navigator.pop(context);
+            } else {
+              Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => MainShellScreen(role: state.role)), (_) => false);
             }
           } else if (state is RegisterFailure) {
             ScaffoldMessenger.of(context).showSnackBar(

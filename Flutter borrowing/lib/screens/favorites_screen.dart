@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cubits/favorites/favorites_cubit.dart';
 import '../cubits/theme/theme_cubit.dart';
 import 'book_detail_screen.dart';
+import '../widgets/book_image.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -122,20 +123,22 @@ class FavoritesScreenState extends State<FavoritesScreen> {
 
                 final loaded = state as FavoritesLoaded;
 
-                if (loaded.favorites.isEmpty) {
-                  return Center(child: Text('no_favorites'.tr()));
-                }
-
                 return RefreshIndicator(
                   color: _primaryTeal,
-                  onRefresh: () async =>
-                      context.read<FavoritesCubit>().loadFavorites(),
-                  child: ListView.separated(
+                  onRefresh: () => context.read<FavoritesCubit>().loadFavorites(),
+                  child: loaded.favorites.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(48),
+                          children: [Center(child: Text('no_favorites'.tr()))],
+                        )
+                      : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     itemCount: loaded.favorites.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (context, index) {
-                      final book = _extractBook(loaded.favorites[index]);
+                      final book = _extractBook(loaded.favorites[index])..['is_favorited'] = true;
                       final title = book['title']?.toString() ?? '';
                       final author = book['author']?.toString() ?? '';
                       final price = book['price']?.toString() ?? '0';
@@ -164,19 +167,7 @@ class FavoritesScreenState extends State<FavoritesScreen> {
                             padding: const EdgeInsets.all(12),
                             child: Row(
                               children: [
-                                Container(
-                                  width: 50,
-                                  height: 60,
-                                  decoration: BoxDecoration(
-                                    color: _primaryTeal.withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: const Icon(
-                                    Icons.menu_book_rounded,
-                                    color: _primaryTeal,
-                                    size: 26,
-                                  ),
-                                ),
+                                BookImage(book['image_url'], size: 50),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(

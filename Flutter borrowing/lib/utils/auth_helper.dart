@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import '../screens/cart_screen.dart';
 import '../constants.dart';
 import '../screens/login_screen.dart';
 import '../services/api.dart';
@@ -11,6 +12,7 @@ Future<void> performLogout(BuildContext context) async {
   } catch (_) {}
 
   await AuthStorage.clearSession();
+  cart.clear();
 
   if (!context.mounted) return;
   Navigator.of(context).pushAndRemoveUntil(

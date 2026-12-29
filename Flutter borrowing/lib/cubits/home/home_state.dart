@@ -10,11 +10,13 @@ final class HomeLoaded extends HomeState {
   final List<dynamic> categories;
   final List<dynamic> books;
   final int? selectedCategoryId;
+  final bool isRefreshing;
 
   HomeLoaded({
     required this.categories,
     required this.books,
     this.selectedCategoryId,
+    this.isRefreshing = false,
   });
 }
 

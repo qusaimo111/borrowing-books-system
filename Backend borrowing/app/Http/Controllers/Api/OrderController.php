@@ -16,7 +16,7 @@ class OrderController extends Controller
     {
         $user =$request->user();
 
-        $query = Order::with(['user:id,name,phone', 'items.book:id,title,author,price'])
+        $query = Order::with(['user:id,name,phone', 'items.book:id,title,author,price,image'])
             ->latest();
 
         if ($user->role !== 'admin') {
@@ -61,7 +61,7 @@ class OrderController extends Controller
             'location'            => 'required|string|max:255',
             'payment_info'        => 'nullable|string|max:255',
             'items'               => 'required|array|min:1',
-            'items.*.book_id'     => 'required|exists:books,id',
+            'items.*.book_id'     => 'required|distinct|exists:books,id',
             'items.*.quantity'    => 'required|integer|min:1',
             'items.*.return_date' => 'required|date|after:today',
         ]);
@@ -99,6 +99,7 @@ class OrderController extends Controller
                 ]);
 
                 $order->items()->createMany($orderItemsData);
+                $order->setPaid(true);
 
                 return $order->load('items.book');
             });
@@ -154,10 +155,31 @@ class OrderController extends Controller
             ], 403);
         }
 
+        $rank = ['preparing' => 1, 'sent' => 2, 'received' => 3];
+        $new = $validated['status'];
+
+        // المستعير: يؤكد الاستلام فقط
+        if ($request->user()->role !== 'admin'
+            && ! ($new === 'received' && in_array($order->status, ['sent', 'received']))) {
+            return response()->json([
+                'status' => false,
+                'message' => 'يمكنك فقط تأكيد استلام طلب تم إرساله',
+            ], 403);
+        }
+
+        if ($rank[$new] < $rank[$order->status]) {
+            return response()->json([
+                'status' => false,
+                'message' => 'لا يمكن إرجاع الطلب إلى حالة سابقة',
+            ], 422);
+        }
+
         try {
             DB::transaction(function () use ($order,$validated) {
+                $order = Order::with('items')->lockForUpdate()->findOrFail($order->id);
+
                 // إذا صارت الحالة "تم الإرسال" والمخزون لسا ما انخصم -> اخصم الكميات أوتوماتيكياً
-                if ($validated['status'] === 'sent' && !$order->stock_deducted) {
+                if ($validated['status'] !== 'preparing' && !$order->stock_deducted) {
                     foreach ($order->items as$item) {
                         $book = Book::lockForUpdate()->findOrFail($item->book_id);
 
@@ -203,7 +225,11 @@ class OrderController extends Controller
             ], 404);
         }
 
-        $order->update(['payment_status' =>$validated['payment_status']]);
+        try {
+            $order->setPaid($validated['payment_status'] === 'paid');
+        } catch (\Exception $e) {
+            return response()->json(['status' => false, 'message' => $e->getMessage()], 422);
+        }
 
         return response()->json([
             'status'  => true,

@@ -128,7 +128,7 @@
               "url": "{{base_url}}/orders",
               "body": {
                 "mode": "raw",
-                "raw": "{\n  \"location\": \"دمشق - المزة\",\n  \"payment_info\": \"الدفع عند الاستلام\",\n  \"items\": [\n    { \"book_id\": 1, \"quantity\": 2, \"return_date\": \"2026-12-10\" }\n  ]\n}",
+                "raw": "{\n  \"location\": \"دمشق - المزة\",\n  \"payment_info\": \"الدفع عند الاستلام\",\n  \"items\": [\n    { \"book_id\": 1, \"quantity\": 2, \"return_date\": \"2027-01-15\" }\n  ]\n}",
                 "options": { "raw": { "language": "json" } }
               }
             }

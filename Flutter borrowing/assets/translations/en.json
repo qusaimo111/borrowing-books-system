@@ -31,10 +31,8 @@
   "toggle_theme": "Toggle Theme",
   "change_language": "Change Language",
   "home_title": "Home - Book Borrowing",
-  
   "all_categories": "All",
   "logout": "Logout",
-  
   "available": "Available",
   "retry": "Retry",
   "book_details": "Book Details",
@@ -98,5 +96,30 @@
     "bad_gateway": "Bad gateway error",
     "service_unavailable": "Service is currently unavailable",
     "request_failed": "Request failed with status code: {}"
-  }
+  },
+  "favorites": "Favorites",
+  "favorites_tab": "Favorites",
+  "home_tab": "Home",
+  "orders_tab": "Orders",
+  "profile_tab": "Profile",
+  "no_favorites": "No favorites",
+  "cart": "Cart",
+  "cart_empty": "Cart is empty",
+  "add_to_cart": "Add to borrow request",
+  "added_to_cart": "Added to cart",
+  "pick_date": "Pick return date",
+  "dates_required": "Pick a date for every book",
+  "pick_image": "Pick image",
+  "confirm_receipt": "Mark received",
+  "st_preparing": "Preparing",
+  "st_sent": "Sent",
+  "st_received": "Received",
+  "st_paid": "Paid",
+  "st_unpaid": "Unpaid",
+  "wallet": "Wallet",
+  "balance": "Balance",
+  "charge": "Charge",
+  "amount": "Amount",
+  "total": "Total",
+  "low_balance": "Insufficient balance"
 }

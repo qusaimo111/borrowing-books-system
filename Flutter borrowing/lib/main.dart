@@ -51,8 +51,8 @@ class BorrowingBooksApp extends StatelessWidget {
           supportedLocales: context.supportedLocales,
           locale: context.locale,
           themeMode: themeMode,
-          theme: ThemeData.light(useMaterial3: true),
-          darkTheme: ThemeData.dark(useMaterial3: true),
+          theme: ThemeCubit.lightTheme,
+          darkTheme: ThemeCubit.darkTheme,
           home: initialScreen,
         );
       },

@@ -77,6 +77,16 @@ class DatabaseSeeder extends Seeder
             'description' => 'طريقة عملية لبناء عادات إيجابية والتخلص من السلبية.',
         ]);
 
+        // صور الكتب التجريبية
+        foreach (Book::orderBy('id')->take(4)->get() as $i => $book) {
+            $path = 'books/cover-'.($i + 1).'.png';
+            \Illuminate\Support\Facades\Storage::disk('public')->put($path, file_get_contents(__DIR__.'/covers/'.($i + 1).'.png'));
+            $book->update(['image' => $path]);
+        }
+
+        // رصيد تجريبي للمستعير
+        $user->forceFill(['wallet_balance' => 50000])->save();
+
         // 5. طلب استعارة تجريبي
         $order = Order::create([
             'user_id'        => $user->id,

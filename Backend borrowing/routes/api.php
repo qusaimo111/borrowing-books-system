@@ -45,6 +45,10 @@ Route::middleware('auth:sanctum')->group(function () {
     // صلاحيات صاحب المكتبة فقط (Admin)
     Route::middleware('admin')->group(function () {
         Route::post('/categories', [CategoryController::class, 'store']);
+        Route::get('/users', [\App\Http\Controllers\Api\WalletController::class, 'users']);
+        Route::post('/users/{id}/wallet/charge', [\App\Http\Controllers\Api\WalletController::class, 'charge']);
+        Route::put('/categories/{id}', [CategoryController::class, 'update']);
+        Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
         Route::post('/books', [BookController::class, 'store']);
         Route::put('/books/{id}', [BookController::class, 'update']);
         Route::delete('/books/{id}', [BookController::class, 'destroy']);

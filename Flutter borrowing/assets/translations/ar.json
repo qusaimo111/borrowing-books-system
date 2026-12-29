@@ -32,7 +32,6 @@
   "toggle_theme": "تبديل الثيم",
   "change_language": "تغيير اللغة",
   "home_title": "الرئيسية - استعارة الكتب",
-  
   "all_categories": "الكل",
   "no_books": "لا توجد كتب متاحة حالياً",
   "available": "المتوفر",
@@ -73,7 +72,6 @@
   "add_category": "إضافة تصنيف",
   "edit_category": "تعديل تصنيف",
   "category_name": "اسم التصنيف",
-  
   "no_categories": "لا توجد تصنيفات حالياً",
   "invalid_number": "أدخل رقماً صحيحاً",
   "cancel": "إلغاء",
@@ -98,5 +96,30 @@
     "bad_gateway": "خطأ في بوابة الخادم",
     "service_unavailable": "الخدمة غير متاحة حالياً",
     "request_failed": "فشل الطلب برمز حالة: {}"
-  }
+  },
+  "favorites": "المفضلة",
+  "favorites_tab": "المفضلة",
+  "home_tab": "الرئيسية",
+  "orders_tab": "طلباتي",
+  "profile_tab": "حسابي",
+  "no_favorites": "لا توجد كتب مفضلة",
+  "cart": "السلة",
+  "cart_empty": "السلة فارغة",
+  "add_to_cart": "أضف إلى طلب الاستعارة",
+  "added_to_cart": "تمت الإضافة إلى السلة",
+  "pick_date": "اختر تاريخ الإرجاع",
+  "dates_required": "حدد تاريخ الإرجاع لكل كتاب",
+  "pick_image": "اختر صورة",
+  "confirm_receipt": "تم الاستلام",
+  "st_preparing": "قيد التحضير",
+  "st_sent": "تم الإرسال",
+  "st_received": "مستلمة",
+  "st_paid": "مدفوع",
+  "st_unpaid": "غير مدفوع",
+  "wallet": "المحفظة",
+  "balance": "الرصيد",
+  "charge": "شحن",
+  "amount": "المبلغ",
+  "total": "المجموع",
+  "low_balance": "رصيد المحفظة غير كافٍ"
 }

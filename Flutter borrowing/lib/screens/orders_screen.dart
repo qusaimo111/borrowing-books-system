@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../constants.dart';
+import '../services/api.dart';
 import '../cubits/orders/orders_cubit.dart';
 import '../cubits/theme/theme_cubit.dart';
 
@@ -110,15 +112,17 @@ class OrdersScreenState extends State<OrdersScreen> {
 
                 final loaded = state as OrdersLoaded;
 
-                if (loaded.orders.isEmpty) {
-                  return Center(child: Text('no_orders'.tr()));
-                }
-
                 return RefreshIndicator(
                   color: _primaryTeal,
-                  onRefresh: () async =>
-                      context.read<OrdersCubit>().loadOrders(),
-                  child: ListView.separated(
+                  onRefresh: () => context.read<OrdersCubit>().loadOrders(),
+                  child: loaded.orders.isEmpty
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(48),
+                          children: [Center(child: Text('no_orders'.tr()))],
+                        )
+                      : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     itemCount: loaded.orders.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -161,7 +165,7 @@ class OrdersScreenState extends State<OrdersScreen> {
                                     ),
                                   ),
                                   Text(
-                                    status,
+                                    'st_$status'.tr(),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: _primaryTeal,
@@ -181,12 +185,25 @@ class OrdersScreenState extends State<OrdersScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${'payment_status'.tr()}: $paymentStatus  •  ${'total_price'.tr()}: $totalPrice',
+                                '${'payment_status'.tr()}: ${'st_$paymentStatus'.tr()}  •  ${'total_price'.tr()}: $totalPrice',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
+                              if (status == 'sent')
+                                FilledButton(
+                                  onPressed: () async {
+                                    final messenger = ScaffoldMessenger.of(context);
+                                    try {
+                                      await Api().patch(url: '$baseUrl/orders/$id/status', body: {'status': 'received'});
+                                      _cubit.loadOrders();
+                                    } catch (e) {
+                                      messenger.showSnackBar(SnackBar(content: Text('$e')));
+                                    }
+                                  },
+                                  child: Text('confirm_receipt'.tr()),
+                                ),
                               if (items.isNotEmpty) ...[
                                 const Divider(height: 18),
                                 ...items.map((rawItem) {

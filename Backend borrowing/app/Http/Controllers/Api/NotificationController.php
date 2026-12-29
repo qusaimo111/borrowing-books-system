@@ -61,8 +61,19 @@ class NotificationController extends Controller
         $sentCount = 0;
 
         foreach ($items as $item) {
-            $daysLeft = $today->diffInDays(Carbon::parse($item->return_date), false);
+            $daysLeft = (int) $today->diffInDays(Carbon::parse($item->return_date), false);
             $user = $item->order->user;
+
+            $alreadySent = $user->notifications()
+                ->where('type', 'App\\Notifications\\ReturnReminder')
+                ->whereDate('created_at', $today)
+                ->get()
+                ->contains(fn ($n) => ($n->data['order_id'] ?? null) == $item->order_id
+                    && ($n->data['book_id'] ?? null) == $item->book_id);
+
+            if ($alreadySent) {
+                continue;
+            }
 
             DB::table('notifications')->insert([
                 'id'              => Str::uuid()->toString(),

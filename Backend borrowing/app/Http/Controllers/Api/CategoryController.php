@@ -37,6 +37,40 @@ class CategoryController extends Controller
     }
 
     // عرض الكتب المتوفرة ضمن تصنيف معين (الطلب الإجباري رقم 4)
+    public function update(Request $request, $id)
+    {
+        $category = Category::findOrFail($id);
+        $category->update($request->validate([
+            'name_ar' => 'required|string|max:255',
+            'name_en' => 'required|string|max:255',
+        ]));
+
+        return response()->json([
+            'status' => true,
+            'message' => 'تم تعديل التصنيف بنجاح',
+            'category' => $category,
+        ]);
+    }
+
+    public function destroy($id)
+    {
+        $category = Category::findOrFail($id);
+
+        if ($category->books()->exists()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'لا يمكن حذف تصنيف يحتوي على كتب',
+            ], 422);
+        }
+
+        $category->delete();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'تم حذف التصنيف بنجاح',
+        ]);
+    }
+
     public function books($id)
     {
         $category = Category::find($id);

@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../constants.dart';
 import '../../services/api.dart';
@@ -112,6 +114,14 @@ class AdminCubit extends Cubit<AdminState> {
     }
   }
 
+  Future<dynamic> _payload(Map<String, dynamic> body, XFile? image) async {
+    if (image == null) return body;
+    return FormData.fromMap({
+      ...body,
+      'image': MultipartFile.fromBytes(await image.readAsBytes(), filename: image.name),
+    });
+  }
+
   Future<void> createBook({
     required String title,
     required String author,
@@ -119,6 +129,7 @@ class AdminCubit extends Cubit<AdminState> {
     required double price,
     required int quantity,
     String? description,
+    XFile? image,
   }) async {
     try {
       final body = <String, dynamic>{
@@ -131,7 +142,7 @@ class AdminCubit extends Cubit<AdminState> {
           'description': description.trim(),
       };
 
-      final response = await _api.post(url: '$baseUrl/books', body: body);
+      final response = await _api.post(url: '$baseUrl/books', body: await _payload(body, image));
 
       String message = 'added_successfully';
       if (response is Map && response['message'] != null) {
@@ -154,6 +165,7 @@ class AdminCubit extends Cubit<AdminState> {
     required double price,
     required int quantity,
     String? description,
+    XFile? image,
   }) async {
     try {
       final body = <String, dynamic>{
@@ -166,9 +178,9 @@ class AdminCubit extends Cubit<AdminState> {
           'description': description.trim(),
       };
 
-      final response = await _api.put(
+      final response = await _api.post(
         url: '$baseUrl/books/$bookId',
-        body: body,
+        body: await _payload({...body, '_method': 'PUT'}, image),
       );
 
       String message = 'updated_successfully';

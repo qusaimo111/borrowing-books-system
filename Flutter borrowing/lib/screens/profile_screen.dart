@@ -118,7 +118,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
-    return RefreshIndicator(
+    return SafeArea(child: RefreshIndicator(
       color: _primaryTeal,
       onRefresh: _loadProfile,
       child: ListView(
@@ -181,7 +181,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.account_balance_wallet_outlined),
+              title: Text('wallet'.tr()),
+              subtitle: Text('${_user['wallet_balance'] ?? 0}'),
+            ),
+          ),
           const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => context.setLocale(Locale(isAr ? 'en' : 'ar')),
+            icon: const Icon(Icons.language),
+            label: Text(isAr ? 'English' : 'العربية'),
+          ),
+          const SizedBox(height: 12),
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red.shade700,
@@ -197,6 +210,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
-    );
+    ));
   }
 }

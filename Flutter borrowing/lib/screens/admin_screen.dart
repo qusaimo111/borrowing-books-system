@@ -1,11 +1,13 @@
+import 'package:image_picker/image_picker.dart';
 import 'package:borrowing_books_app/screens/notifications_screen.dart';
 import 'package:borrowing_books_app/screens/reports_screen.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'wallet_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cubits/admin/admin_cubit.dart';
-import '../cubits/theme/theme_cubit.dart';
-import '../utils/auth_helper.dart';
+import '../widgets/book_image.dart';
+import '../widgets/more_menu.dart';
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -19,7 +21,6 @@ class _AdminScreenState extends State<AdminScreen> {
 
   int _tabIndex = 0;
   late final AdminCubit _cubit;
-  String? _lastShownSnack;
 
   @override
   void initState() {
@@ -240,6 +241,7 @@ class _AdminScreenState extends State<AdminScreen> {
     }
 
     final formKey = GlobalKey<FormState>();
+    XFile? image;
 
     await showDialog<void>(
       context: context,
@@ -353,6 +355,16 @@ class _AdminScreenState extends State<AdminScreen> {
                       ),
                     ),
                   ),
+                  StatefulBuilder(
+                    builder: (_, refresh) => TextButton.icon(
+                      icon: const Icon(Icons.image),
+                      label: Text(image?.name ?? 'pick_image'.tr()),
+                      onPressed: () async {
+                        final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1000, imageQuality: 80);
+                        if (x != null) refresh(() => image = x);
+                      },
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -391,6 +403,7 @@ class _AdminScreenState extends State<AdminScreen> {
                       price: price,
                       quantity: qty,
                       description: descVal,
+                      image: image,
                     );
                   } else {
                     _cubit.createBook(
@@ -400,6 +413,7 @@ class _AdminScreenState extends State<AdminScreen> {
                       price: price,
                       quantity: qty,
                       description: descVal,
+                      image: image,
                     );
                   }
                 }
@@ -504,12 +518,37 @@ class _AdminScreenState extends State<AdminScreen> {
     );
   }
 
+  Future<void> _confirmDelete(String name, VoidCallback onConfirm) async {
+    final isAr = context.locale.languageCode == 'ar';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(isAr ? 'تأكيد الحذف' : 'Confirm delete'),
+        content: Text(isAr ? 'هل تريد حذف "$name"؟' : 'Delete "$name"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text('cancel'.tr()),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(isAr ? 'حذف' : 'Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) onConfirm();
+  }
+
   Widget _buildOrdersTab(List<dynamic> orders, bool isDark) {
     if (orders.isEmpty) {
       return Center(child: Text('no_orders'.tr()));
     }
 
     return ListView.separated(
+      key: const PageStorageKey('admin_orders'),
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       itemCount: orders.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
@@ -539,13 +578,16 @@ class _AdminScreenState extends State<AdminScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      '${'order_number'.tr()} #$id${userName.isNotEmpty ? ' • $userName' : ''}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                    Expanded(
+                      child: Text(
+                        '${'order_number'.tr()} #$id${userName.isNotEmpty ? ' • $userName' : ''}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       _localizeOrderField(context, status),
                       style: const TextStyle(
@@ -609,7 +651,9 @@ class _AdminScreenState extends State<AdminScreen> {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      key: const PageStorageKey('admin_books'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
       itemCount: books.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
@@ -630,15 +674,7 @@ class _AdminScreenState extends State<AdminScreen> {
               horizontal: 14,
               vertical: 8,
             ),
-            leading: Container(
-              width: 46,
-              height: 54,
-              decoration: BoxDecoration(
-                color: _primaryTeal.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.menu_book_rounded, color: _primaryTeal),
-            ),
+            leading: BookImage(book['image_url'], size: 40),
             title: Text(
               title,
               style: const TextStyle(fontWeight: FontWeight.bold),
@@ -661,7 +697,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 IconButton(
                   icon: const Icon(Icons.delete_outline, color: Colors.red),
                   onPressed: bookId > 0
-                      ? () => _cubit.deleteBook(bookId)
+                      ? () => _confirmDelete(title, () => _cubit.deleteBook(bookId))
                       : null,
                 ),
               ],
@@ -678,7 +714,9 @@ class _AdminScreenState extends State<AdminScreen> {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      key: const PageStorageKey('admin_categories'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
       itemCount: categories.length,
       separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
@@ -708,7 +746,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 IconButton(
                   icon: const Icon(Icons.delete_outline, color: Colors.red),
                   onPressed: catId > 0
-                      ? () => _cubit.deleteCategory(catId)
+                      ? () => _confirmDelete(name, () => _cubit.deleteCategory(catId))
                       : null,
                 ),
               ],
@@ -738,60 +776,41 @@ class _AdminScreenState extends State<AdminScreen> {
               ),
               actions: [
                 IconButton(
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 22,
                   icon: const Icon(Icons.notifications_outlined),
                   tooltip: context.locale.languageCode == 'ar'
                       ? 'الإشعارات'
                       : 'Notifications',
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const NotificationsScreen(
-                          isAdmin: true,
-                        ), // اجعلها true في AdminScreen
-                      ),
-                    );
-                  },
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const NotificationsScreen(isAdmin: true),
+                    ),
+                  ),
                 ),
                 IconButton(
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 22,
                   icon: const Icon(Icons.bar_chart_rounded),
                   tooltip: context.locale.languageCode == 'ar'
                       ? 'التقارير'
                       : 'Reports',
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const ReportsScreen()),
-                    );
-                  },
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ReportsScreen()),
+                  ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.refresh),
-                  tooltip: 'retry'.tr(),
-                  onPressed: () => _cubit.loadAllData(),
+                MoreMenu(
+                  onWallet: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const WalletScreen()),
+                  ),
+                  onRefresh: () => _cubit.loadAllData(),
                 ),
-                IconButton(
-                  icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
-                  tooltip: 'toggle_theme'.tr(),
-                  onPressed: () => context.read<ThemeCubit>().toggleTheme(),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.language),
-                  tooltip: 'change_language'.tr(),
-                  onPressed: () {
-                    final nextLocale = context.locale.languageCode == 'ar'
-                        ? const Locale('en')
-                        : const Locale('ar');
-                    context.setLocale(nextLocale);
-                  },
-                ),
-                buildLogoutIconButton(context),
               ],
             ),
             body: BlocConsumer<AdminCubit, AdminState>(
               listener: (context, state) {
                 if (state is AdminLoaded &&
-                    state.snackMessage != null &&
-                    state.snackMessage != _lastShownSnack) {
-                  _lastShownSnack = state.snackMessage;
+                    state.snackMessage != null) {
                   _showSafeSnackBar(
                     context,
                     state.snackMessage!,
@@ -900,7 +919,12 @@ class _AdminScreenState extends State<AdminScreen> {
                         ],
                       ),
                     ),
-                    Expanded(child: activeTab),
+                    Expanded(
+                      child: RefreshIndicator(
+                        onRefresh: () => _cubit.loadAllData(showLoading: false),
+                        child: activeTab,
+                      ),
+                    ),
                   ],
                 );
               },

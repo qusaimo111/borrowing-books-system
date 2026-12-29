@@ -1,10 +1,12 @@
+import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../cubits/home/home_cubit.dart';
-import '../cubits/theme/theme_cubit.dart';
-import '../utils/auth_helper.dart';
 import 'book_detail_screen.dart';
+import 'cart_screen.dart';
+import '../widgets/book_image.dart';
+import '../widgets/more_menu.dart';
 import 'notifications_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -22,8 +24,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final TextEditingController _searchController = TextEditingController();
 
+  Timer? _debounce;
+
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -47,37 +52,21 @@ class _HomeScreenState extends State<HomeScreen> {
     ).push(MaterialPageRoute(builder: (_) => BookDetailScreen(book: book)));
   }
 
-  void _triggerSearch(BuildContext context, {int? categoryId}) {
-    final query = _searchController.text.trim();
-    final cubit = context.read<HomeCubit>();
-    try {
-      (cubit as dynamic).loadHomeData(
-        categoryId: categoryId,
-        search: query.isEmpty ? null : query,
-      );
-    } catch (_) {
-      cubit.loadHomeData(categoryId: categoryId);
-    }
+  Future<void> _triggerSearch(BuildContext context, {int? categoryId, bool refresh = false}) {
+    _debounce?.cancel();
+    return context.read<HomeCubit>().loadHomeData(
+          categoryId: categoryId,
+          search: _searchController.text,
+          refreshCategories: refresh,
+        );
   }
 
-  List<dynamic> _filterBooksFallback(List<dynamic> books, String query) {
-    final q = query.trim().toLowerCase();
-    if (q.isEmpty) return books;
-    return books.where((raw) {
-      final map = raw is Map<String, dynamic>
-          ? raw
-          : Map<String, dynamic>.from(raw as Map);
-      final title = map['title']?.toString().toLowerCase() ?? '';
-      final author = map['author']?.toString().toLowerCase() ?? '';
-      final catName = map['category'] is Map
-          ? ((map['category']['name_ar']?.toString().toLowerCase() ?? '') +
-                ' ' +
-                (map['category']['name_en']?.toString().toLowerCase() ?? '') +
-                ' ' +
-                (map['category']['name']?.toString().toLowerCase() ?? ''))
-          : (map['category_name']?.toString().toLowerCase() ?? '');
-      return title.contains(q) || author.contains(q) || catName.contains(q);
-    }).toList();
+  // ننتظر حتى يتوقف المستخدم عن الكتابة قبل طلب السيرفر
+  void _searchLater(BuildContext context, int? categoryId) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      if (context.mounted) _triggerSearch(context, categoryId: categoryId);
+    });
   }
 
   @override
@@ -101,6 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
               actions: [
+                IconButton(icon: const Icon(Icons.shopping_cart_outlined), tooltip: 'cart'.tr(), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CartScreen()))),
                 IconButton(
                   icon: const Icon(Icons.notifications_outlined),
                   tooltip: isArabic ? 'الإشعارات' : 'Notifications',
@@ -114,26 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     );
                   },
                 ),
-                IconButton(
-                  icon: const Icon(Icons.logout),
-                  tooltip: 'logout'.tr(),
-                  onPressed: () => performLogout(context),
-                ),
-                IconButton(
-                  icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
-                  tooltip: 'toggle_theme'.tr(),
-                  onPressed: () => context.read<ThemeCubit>().toggleTheme(),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.language),
-                  tooltip: 'change_language'.tr(),
-                  onPressed: () {
-                    final nextLocale = context.locale.languageCode == 'ar'
-                        ? const Locale('en')
-                        : const Locale('ar');
-                    context.setLocale(nextLocale);
-                  },
-                ),
+                const MoreMenu(),
               ],
             ),
             body: BlocBuilder<HomeCubit, HomeState>(
@@ -164,8 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(height: 16),
                           ElevatedButton(
-                            onPressed: () =>
-                                context.read<HomeCubit>().loadHomeData(),
+                            onPressed: () => _triggerSearch(context, refresh: true),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: _primaryTeal,
                               foregroundColor: Colors.white,
@@ -179,19 +149,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 }
 
                 final loaded = state as HomeLoaded;
-                final displayedBooks = _filterBooksFallback(
-                  loaded.books,
-                  _searchController.text,
-                );
+                final displayedBooks = loaded.books;
 
                 return RefreshIndicator(
                   color: _primaryTeal,
-                  onRefresh: () async {
-                    _triggerSearch(
-                      context,
-                      categoryId: loaded.selectedCategoryId,
-                    );
-                  },
+                  notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
+                  onRefresh: () => _triggerSearch(
+                    context,
+                    categoryId: loaded.selectedCategoryId,
+                    refresh: true,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -228,10 +195,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           onChanged: (_) {
                             setState(() {});
-                            _triggerSearch(
-                              context,
-                              categoryId: loaded.selectedCategoryId,
-                            );
+                            _searchLater(context, loaded.selectedCategoryId);
                           },
                           onSubmitted: (_) {
                             _triggerSearch(
@@ -294,10 +258,20 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
                       ),
+                      SizedBox(
+                        height: 2,
+                        child: loaded.isRefreshing ? const LinearProgressIndicator() : null,
+                      ),
                       Expanded(
                         child: displayedBooks.isEmpty
-                            ? Center(child: Text('no_books'.tr()))
+                            ? ListView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.all(48),
+                                children: [Center(child: Text('no_books'.tr()))],
+                              )
                             : ListView.separated(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                                 padding: const EdgeInsets.fromLTRB(
                                   16,
                                   6,
@@ -335,22 +309,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         padding: const EdgeInsets.all(12),
                                         child: Row(
                                           children: [
-                                            Container(
-                                              width: 52,
-                                              height: 64,
-                                              decoration: BoxDecoration(
-                                                color: _primaryTeal.withValues(
-                                                  alpha: 0.14,
-                                                ),
-                                                borderRadius:
-                                                    BorderRadius.circular(10),
-                                              ),
-                                              child: const Icon(
-                                                Icons.menu_book_rounded,
-                                                color: _primaryTeal,
-                                                size: 28,
-                                              ),
-                                            ),
+                                            BookImage(book['image_url'], size: 52),
                                             const SizedBox(width: 12),
                                             Expanded(
                                               child: Column(
@@ -359,6 +318,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                                 children: [
                                                   Text(
                                                     title,
+                                                    maxLines: 2,
+                                                    overflow: TextOverflow.ellipsis,
                                                     style: const TextStyle(
                                                       fontWeight:
                                                           FontWeight.bold,
@@ -381,12 +342,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                               ),
                                             ),
                                             const SizedBox(width: 8),
-                                            Text(
-                                              price,
-                                              style: const TextStyle(
-                                                fontWeight: FontWeight.bold,
-                                                color: _primaryTeal,
-                                                fontSize: 14,
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                              decoration: BoxDecoration(
+                                                color: _primaryTeal.withValues(alpha: 0.12),
+                                                borderRadius: BorderRadius.circular(20),
+                                              ),
+                                              child: Text(
+                                                price,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  color: _primaryTeal,
+                                                  fontSize: 14,
+                                                ),
                                               ),
                                             ),
                                             const SizedBox(width: 6),

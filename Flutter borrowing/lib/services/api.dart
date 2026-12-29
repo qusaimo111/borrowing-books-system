@@ -3,7 +3,8 @@ import 'package:dio/dio.dart';
 import 'auth_storage.dart';
 
 class Api {
-  final Dio _dio = Dio(
+  // نسخة واحدة لكل التطبيق حتى يعيد استخدام الاتصال
+  static final Dio _dio = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 20),
       receiveTimeout: const Duration(seconds: 20),
