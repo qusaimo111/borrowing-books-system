@@ -1,0 +1,70 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../constants.dart';
+import '../../services/api.dart';
+import '../../services/auth_storage.dart';
+
+part 'register_state.dart';
+
+class RegisterCubit extends Cubit<RegisterState> {
+  RegisterCubit() : super(RegisterInitial());
+
+  final Api _api = Api();
+
+  Future<void> register({
+    required String name,
+    required String phone,
+    required String password,
+    required String passwordConfirmation,
+    required String location,
+  }) async {
+    emit(RegisterLoading());
+    try {
+      final response = await _api.post(
+        url: '$baseUrl/register',
+        body: {
+          'name': name.trim(),
+          'phone': phone.trim(),
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+          'location': location.trim(),
+        },
+      );
+
+      final Map<String, dynamic> data = response is Map<String, dynamic>
+          ? response
+          : <String, dynamic>{};
+
+      if (data['status'] == false) {
+        emit(
+          RegisterFailure(data['message']?.toString() ?? 'فشل إنشاء الحساب'),
+        );
+        return;
+      }
+
+      final String token = data['token']?.toString() ?? '';
+      final Map<String, dynamic> user = data['user'] is Map<String, dynamic>
+          ? data['user'] as Map<String, dynamic>
+          : <String, dynamic>{};
+
+      final String role = user['role']?.toString() ?? 'user';
+      final String userName = user['name']?.toString() ?? name.trim();
+      final int? userId = user['id'] is int
+          ? user['id'] as int
+          : int.tryParse(user['id']?.toString() ?? '');
+
+      if (token.isNotEmpty) {
+        await AuthStorage.saveSession(token: token, role: role);
+      }
+
+      emit(
+        RegisterSuccess(
+          role: role,
+          message: data['message']?.toString() ?? 'تم إنشاء الحساب بنجاح',
+        ),
+      );
+    } catch (e) {
+      final errorText = e.toString().replaceFirst('Exception: ', '');
+      emit(RegisterFailure(errorText));
+    }
+  }
+}
