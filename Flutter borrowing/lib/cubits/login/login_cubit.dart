@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../constants.dart';
 import '../../services/api.dart';
 import '../../services/auth_storage.dart';
+import '../../services/fcm_service.dart';
 
 part 'login_state.dart';
 
@@ -13,9 +14,15 @@ class LoginCubit extends Cubit<LoginState> {
   Future<void> login({required String phone, required String password}) async {
     emit(LoginLoading());
     try {
+      final fcmToken = await FcmService.getToken();
+
       final response = await _api.post(
         url: '$baseUrl/login',
-        body: {'phone': phone.trim(), 'password': password},
+        body: {
+          'phone': phone.trim(),
+          'password': password,
+          if (fcmToken != null) 'fcm_token': fcmToken,
+        },
       );
 
       final Map<String, dynamic> data = response is Map<String, dynamic>

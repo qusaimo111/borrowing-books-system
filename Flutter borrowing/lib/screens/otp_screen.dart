@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../constants.dart';
 import '../services/api.dart';
 import '../services/auth_storage.dart';
+import '../services/fcm_service.dart';
 import 'admin_screen.dart';
 import 'main_shell_screen.dart';
 
@@ -49,11 +50,14 @@ class _OtpScreenState extends State<OtpScreen> {
     setState(() => _loading = true);
 
     try {
+      final fcmToken = await FcmService.getToken();
+
       final res = await _api.post(
         url: '$baseUrl/verify-otp',
         body: {
           'email': widget.email.trim(),
           'otp': _otpController.text.trim(),
+          if (fcmToken != null) 'fcm_token': fcmToken,
         },
       );
 

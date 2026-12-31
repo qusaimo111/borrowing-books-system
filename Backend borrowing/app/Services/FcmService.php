@@ -4,14 +4,50 @@ namespace App\Services;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class FcmService
 {
     public static function sendToUser(?User $user, string $title, string $body, array $data = []): void
     {
-        if (!$user || empty($user->fcm_token)) {
+        if (!$user) {
+            return;
+        }
+
+        // 1. حفظ الإشعار في قاعدة البيانات ليظهر داخل شاشة الإشعارات (ويب وموبايل)
+        try {
+            $alreadyExists = DB::table('notifications')
+                ->where('notifiable_id', $user->id)
+                ->where('created_at', '>=', now()->subSeconds(5))
+                ->where('data', 'like', '%' . $title . '%')
+                ->exists();
+
+            if (!$alreadyExists) {
+                $payload = array_merge($data, [
+                    'title' => $title,
+                    'body' => $body,
+                ]);
+
+                DB::table('notifications')->insert([
+                    'id' => (string) Str::uuid(),
+                    'type' => 'App\\Notifications\\SystemNotification',
+                    'notifiable_type' => $user->getMorphClass(),
+                    'notifiable_id' => $user->id,
+                    'data' => json_encode($payload, JSON_UNESCAPED_UNICODE),
+                    'read_at' => null,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('DB notification save failed: ' . $e->getMessage());
+        }
+
+        // 2. إرسال إشعار Firebase الخارجي (فقط إذا كان للمستخدم fcm_token من الموبايل)
+        if (empty($user->fcm_token)) {
             return;
         }
 

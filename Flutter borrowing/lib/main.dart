@@ -6,10 +6,12 @@ import 'screens/admin_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell_screen.dart';
 import 'services/auth_storage.dart';
+import 'services/fcm_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
+  await FcmService.init();
 
   final savedToken = await AuthStorage.getToken();
   final savedRole = await AuthStorage.getRole();
@@ -47,6 +49,7 @@ class BorrowingBooksApp extends StatelessWidget {
       builder: (context, themeMode) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
+          scaffoldMessengerKey: FcmService.messengerKey,
           localizationsDelegates: context.localizationDelegates,
           supportedLocales: context.supportedLocales,
           locale: context.locale,

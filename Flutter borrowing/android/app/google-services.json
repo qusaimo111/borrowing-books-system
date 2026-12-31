@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "115303547550",
+    "project_id": "borrowing-books-app",
+    "storage_bucket": "borrowing-books-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:115303547550:android:e7eba25d1638312e0e318f",
+        "android_client_info": {
+          "package_name": "com.example.borrowing_books_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDOb-OSRSQBTe2NPctO7ZL9jpbB77m_sl4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

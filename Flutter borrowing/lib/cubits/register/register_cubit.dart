@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../constants.dart';
 import '../../services/api.dart';
 import '../../services/auth_storage.dart';
+import '../../services/fcm_service.dart';
 
 part 'register_state.dart';
 
@@ -20,6 +21,8 @@ class RegisterCubit extends Cubit<RegisterState> {
   }) async {
     emit(RegisterLoading());
     try {
+      final fcmToken = await FcmService.getToken();
+
       final response = await _api.post(
         url: '$baseUrl/register',
         body: {
@@ -29,6 +32,7 @@ class RegisterCubit extends Cubit<RegisterState> {
           'password': password,
           'password_confirmation': passwordConfirmation,
           'location': location.trim(),
+          if (fcmToken != null) 'fcm_token': fcmToken,
         },
       );
 
@@ -47,7 +51,9 @@ class RegisterCubit extends Cubit<RegisterState> {
         emit(
           RegisterOtpRequired(
             email: data['email']?.toString() ?? email.trim(),
-            message: data['message']?.toString() ?? 'تم إرسال رمز التحقق إلى بريدك الإلكتروني',
+            message:
+                data['message']?.toString() ??
+                'تم إرسال رمز التحقق إلى بريدك الإلكتروني',
           ),
         );
         return;
@@ -74,4 +80,5 @@ class RegisterCubit extends Cubit<RegisterState> {
       final errorText = e.toString().replaceFirst('Exception: ', '');
       emit(RegisterFailure(errorText));
     }
-  }}
+  }
+}
