@@ -6,7 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'dart:ui' as ui;
 import '../cubits/login/login_cubit.dart';
 import '../cubits/theme/theme_cubit.dart';
-
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -329,7 +329,33 @@ class _LoginScreenState extends State<LoginScreen> {
                                   return null;
                                 },
                               ),
-                              const SizedBox(height: 24),
+                              Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: TextButton(
+                                  onPressed: isLoading
+                                      ? null
+                                      : () => Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  const ForgotPasswordScreen(),
+                                            ),
+                                          ),
+                                  child: Text(
+                                    context.locale.languageCode == 'ar'
+                                        ? 'نسيت كلمة المرور؟'
+                                        : 'Forgot Password?',
+                                    style: TextStyle(
+                                      color: isDark
+                                          ? const Color(0xFF4DD0E1)
+                                          : _darkTeal,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
                               SizedBox(
                                 height: 50,
                                 child: ElevatedButton(

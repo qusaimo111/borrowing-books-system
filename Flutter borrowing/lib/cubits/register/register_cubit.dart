@@ -13,6 +13,7 @@ class RegisterCubit extends Cubit<RegisterState> {
   Future<void> register({
     required String name,
     required String phone,
+    required String email,
     required String password,
     required String passwordConfirmation,
     required String location,
@@ -24,6 +25,7 @@ class RegisterCubit extends Cubit<RegisterState> {
         body: {
           'name': name.trim(),
           'phone': phone.trim(),
+          'email': email.trim(),
           'password': password,
           'password_confirmation': passwordConfirmation,
           'location': location.trim(),
@@ -41,16 +43,22 @@ class RegisterCubit extends Cubit<RegisterState> {
         return;
       }
 
+      if (data['requires_verification'] == true) {
+        emit(
+          RegisterOtpRequired(
+            email: data['email']?.toString() ?? email.trim(),
+            message: data['message']?.toString() ?? 'تم إرسال رمز التحقق إلى بريدك الإلكتروني',
+          ),
+        );
+        return;
+      }
+
       final String token = data['token']?.toString() ?? '';
       final Map<String, dynamic> user = data['user'] is Map<String, dynamic>
           ? data['user'] as Map<String, dynamic>
           : <String, dynamic>{};
 
       final String role = user['role']?.toString() ?? 'user';
-      final String userName = user['name']?.toString() ?? name.trim();
-      final int? userId = user['id'] is int
-          ? user['id'] as int
-          : int.tryParse(user['id']?.toString() ?? '');
 
       if (token.isNotEmpty) {
         await AuthStorage.saveSession(token: token, role: role);
@@ -66,5 +74,4 @@ class RegisterCubit extends Cubit<RegisterState> {
       final errorText = e.toString().replaceFirst('Exception: ', '');
       emit(RegisterFailure(errorText));
     }
-  }
-}
+  }}

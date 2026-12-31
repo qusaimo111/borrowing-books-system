@@ -18,3 +18,9 @@ final class RegisterFailure extends RegisterState {
 
   RegisterFailure(this.errMessage);
 }
+final class RegisterOtpRequired extends RegisterState {
+  final String email;
+  final String message;
+
+  RegisterOtpRequired({required this.email, required this.message});
+}

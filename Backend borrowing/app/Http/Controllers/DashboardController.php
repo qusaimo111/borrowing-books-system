@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
+use App\Services\FcmService;
 
 use App\Models\Book;
 use App\Models\Category;
@@ -209,6 +210,12 @@ class DashboardController extends Controller
                 $this->deductOrderStock($order);
             }
         });
+        $statusAr = match ($validated['status']) {
+            'sent' => 'تم إرسال طلبك',
+            'received' => 'تم تأكيد استلام طلبك',
+            default => 'طلبك قيد التجهيز',
+        };
+        FcmService::sendToUser($order->user, 'تحديث حالة الطلب', "{$statusAr} رقم #{$order->id}", ['order_id' => $order->id]);
 
         return back()->with('success', 'تم تحديث حالة الطلب بنجاح.');
     }
@@ -234,8 +241,9 @@ class DashboardController extends Controller
             'user_id' => ['required', 'exists:users,id'],
             'amount' => ['required', 'numeric', 'min:1', 'max:10000000'],
         ]);
-        User::where('role', 'user')->findOrFail($data['user_id'])->increment('wallet_balance', $data['amount']);
-
+        $user = User::where('role', 'user')->findOrFail($data['user_id']);
+        $user->increment('wallet_balance', $data['amount']);
+        FcmService::sendToUser($user, 'شحن المحفظة', "تم شحن محفظتك بمبلغ {$data['amount']}");
         return back()->with('success', 'تم شحن المحفظة.');
     }
 

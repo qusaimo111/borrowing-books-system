@@ -1,10 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'main_shell_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'dart:ui' as ui;
 import '../cubits/register/register_cubit.dart';
 import '../cubits/theme/theme_cubit.dart';
-import 'dart:ui' as ui;
+import 'main_shell_screen.dart';
+import 'otp_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   final String? headerImageAsset;
@@ -26,6 +27,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
   final _locationController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -40,6 +42,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
+    _emailController.dispose();
     _locationController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -51,6 +54,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     context.read<RegisterCubit>().register(
       name: _nameController.text,
       phone: _phoneController.text,
+      email: _emailController.text,
       password: _passwordController.text,
       passwordConfirmation: _confirmPasswordController.text,
       location: _locationController.text,
@@ -148,8 +152,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
             if (widget.onRegisterSuccess != null) {
               widget.onRegisterSuccess!(state.role, true);
             } else {
-              Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => MainShellScreen(role: state.role)), (_) => false);
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(
+                  builder: (_) => MainShellScreen(role: state.role),
+                ),
+                (_) => false,
+              );
             }
+          } else if (state is RegisterOtpRequired) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(state.message)),
+            );
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => OtpScreen(email: state.email),
+              ),
+            );
           } else if (state is RegisterFailure) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
@@ -318,6 +336,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 validator: (value) {
                                   if (value == null || value.trim().isEmpty) {
                                     return 'phone_required'.tr();
+                                  }
+                                  return null;
+                                },
+                              ),
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                controller: _emailController,
+                                enabled: !isLoading,
+                                keyboardType: TextInputType.emailAddress,
+                                textDirection: ui.TextDirection.ltr,
+                                decoration: _fieldDecoration(
+                                  label: context.locale.languageCode == 'ar'
+                                      ? 'البريد الإلكتروني'
+                                      : 'Email',
+                                  hint: 'example@gmail.com',
+                                  icon: Icons.email_outlined,
+                                  fillColor: fieldFillColor,
+                                ),
+                                validator: (value) {
+                                  if (value == null ||
+                                      value.trim().isEmpty ||
+                                      !value.contains('@')) {
+                                    return context.locale.languageCode == 'ar'
+                                        ? 'الرجاء إدخال بريد إلكتروني صحيح'
+                                        : 'Please enter a valid email';
                                   }
                                   return null;
                                 },

@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers\Api;
+use App\Services\FcmService;
 use App\Models\User;
 use Illuminate\Support\Str;
 use App\Http\Controllers\Controller;
@@ -104,6 +105,7 @@ class OrderController extends Controller
                 return $order->load('items.book');
             });
             // إرسال إشعار لصاحب المكتبة بطلب استعارة جديد
+            // إرسال إشعار لصاحب المكتبة بطلب استعارة جديد
             $admins = User::where('role', 'admin')->get();
             foreach ($admins as $admin) {
                 DB::table('notifications')->insert([
@@ -119,6 +121,13 @@ class OrderController extends Controller
                     'created_at'      => now(),
                     'updated_at'      => now(),
                 ]);
+
+                FcmService::sendToUser(
+                    $admin,
+                    'طلب استعارة جديد',
+                    "طلب جديد رقم #{$order->id} من {$request->user()->name}",
+                    ['order_id' => $order->id]
+                );
             }
             return response()->json([
                 'status'  => true,
@@ -195,6 +204,12 @@ class OrderController extends Controller
 
                 $order->status = $validated['status'];$order->save();
             });
+            $statusAr = match ($validated['status']) {
+                'sent' => 'تم إرسال طلبك',
+                'received' => 'تم تأكيد استلام طلبك',
+                default => 'طلبك قيد التجهيز',
+            };
+            FcmService::sendToUser($order->user, 'تحديث حالة الطلب', "{$statusAr} رقم #{$order->id}", ['order_id' => $order->id]);
 
             return response()->json([
                 'status'  => true,

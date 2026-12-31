@@ -14,24 +14,30 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'phone',
+        'email',
+        'email_verified_at',
         'password',
         'role',
         'location',
         'fcm_token',
+        'otp_code',
+        'otp_expires_at',
     ];
-
+    
     protected $hidden = [
         'password',
         'remember_token',
+        'otp_code',
     ];
-
+    
     protected function casts(): array
     {
         return [
             'password' => 'hashed',
+            'email_verified_at' => 'datetime',
+            'otp_expires_at' => 'datetime',
         ];
     }
-
     public function orders()
     {
         return $this->hasMany(Order::class);

@@ -1,13 +1,14 @@
 <?php
 
 namespace App\Http\Controllers\Api;
-
+use App\Services\FcmService;
 use App\Http\Controllers\Controller;
 use App\Models\OrderItem;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+
 
 class NotificationController extends Controller
 {
@@ -91,6 +92,7 @@ class NotificationController extends Controller
                 'created_at'      => now(),
                 'updated_at'      => now(),
             ]);
+            FcmService::sendToUser($user, 'تذكير بموعد إرجاع كتاب', "متبقي {$daysLeft} يوم لإرجاع كتاب '{$item->book->title}'", ['order_id' => $item->order_id]);
 
             $sentCount++;
         }
